@@ -240,6 +240,40 @@ class CaseReportChainTests(TestCase):
         self.assertEqual({r["id"] for r in result["records"]}, {a.pk, b.pk})
         self.assertTrue(all(r["valid"] for r in result["records"]))
 
+    def test_verify_chain_returns_both_seals_for_comparison(self):
+        """Each record carries its stored hash and the hash recomputed from
+        its current content — equal when untouched, different once edited —
+        plus the hash its previous_hash *should* equal."""
+        first = self._make_report(confirmed_cases=10)
+        second = self._make_report(confirmed_cases=15)
+        CaseReport.objects.filter(pk=first.pk).update(confirmed_cases=99999)
+
+        by_id = {r["id"]: r for r in CaseReportService().verify_chain()["records"]}
+
+        self.assertNotEqual(by_id[first.pk]["computed_hash"], by_id[first.pk]["record_hash"])
+        self.assertEqual(by_id[second.pk]["computed_hash"], by_id[second.pk]["record_hash"])
+        self.assertEqual(by_id[first.pk]["expected_previous_hash"], "")
+        self.assertEqual(by_id[second.pk]["expected_previous_hash"], first.record_hash)
+
+    def test_verify_chain_flags_corrections(self):
+        original = self._make_report(confirmed_cases=10)
+        correction = CaseReport.objects.create(
+            county=self.county,
+            facility=self.facility,
+            report_date="2026-01-15",
+            confirmed_cases=12,
+            reported_by=self.user,
+            supersedes=original,
+        )
+
+        by_id = {r["id"]: r for r in CaseReportService().verify_chain()["records"]}
+
+        self.assertTrue(by_id[original.pk]["is_superseded"])
+        self.assertIsNone(by_id[original.pk]["supersedes_id"])
+        self.assertEqual(by_id[correction.pk]["supersedes_id"], original.pk)
+        self.assertFalse(by_id[correction.pk]["is_superseded"])
+        self.assertTrue(by_id[correction.pk]["valid"])
+
     def test_verify_chain_endpoint(self):
         self._make_report(confirmed_cases=10)
         resp = self.client.get("/api/case-reports/verify_chain/")
