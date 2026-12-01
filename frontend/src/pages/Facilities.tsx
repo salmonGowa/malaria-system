@@ -301,7 +301,7 @@ export default function Facilities() {
 
       <div className="mt-8 mb-4 flex flex-wrap items-center gap-2">
         <h3 className="m-0 mr-2 text-[1.05rem] font-bold text-text">Facilities</h3>
-        <div role="group" aria-label="Filter by reporting status" className="flex gap-1 rounded-[10px] border border-border bg-panel p-1">
+        <div role="group" aria-label="Filter by reporting status" className="flex gap-1 rounded-[10px] border border-border glass-fill p-1">
           {(
             [
               ["all", `All ${facilities.length}`],
@@ -350,7 +350,7 @@ export default function Facilities() {
           const a = activity.get(f.id)!;
           const confirmed = a.reports.reduce((s, r) => s + r.confirmed_cases, 0);
           return (
-            <li key={f.id} className="flex flex-col rounded-xl border border-border bg-panel p-4 shadow-[var(--shadow-sm)] min-[561px]:p-5">
+            <li key={f.id} className="flex flex-col rounded-2xl glass p-4 min-[561px]:p-5">
               <div className="mb-1 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="grid size-9 flex-none place-items-center rounded-lg bg-panel-muted text-muted">
