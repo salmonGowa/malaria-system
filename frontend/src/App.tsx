@@ -29,6 +29,7 @@ import AuthWidget from "./components/AuthWidget";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LanguageToggle from "./components/LanguageToggle";
 import OfflineBanner from "./components/OfflineBanner";
+import NavSearch from "./components/NavSearch";
 import ThemeToggle from "./components/ThemeToggle";
 import {
   AllocationIcon,
@@ -50,12 +51,15 @@ import {
 } from "./components/icons";
 import { TranslationKey, useLanguage } from "./lib/i18n";
 import { ROUTE_LOADING_CLASS } from "./lib/noteClasses";
+import { seasonStatus } from "./lib/season";
 
 const NAV_LINK_BASE =
-  "flex items-center gap-2.5 text-text-secondary no-underline py-2.5 px-2.5 rounded-lg text-sm font-medium " +
-  "border-l-2 border-transparent transition duration-150 ease-in-out hover:bg-panel-muted hover:text-text " +
-  "[&_svg]:shrink-0 [&_svg]:opacity-85";
-const NAV_LINK_ACTIVE = "bg-accent-soft text-accent-text border-l-accent font-semibold [&_svg]:opacity-100";
+  "flex items-center gap-3 text-text-secondary no-underline py-2 px-3 rounded-xl text-sm font-medium " +
+  "transition duration-150 ease-out hover:bg-[var(--glass-hover-bg)] hover:text-text " +
+  "[&_svg]:shrink-0 [&_svg]:opacity-80";
+const NAV_LINK_ACTIVE =
+  "bg-[var(--glass-active)] text-text font-semibold shadow-[0_2px_12px_rgba(15,60,80,0.10)] " +
+  "[&_svg]:opacity-100 [&_svg]:text-accent-text";
 
 interface NavItem {
   to: string;
@@ -150,8 +154,12 @@ export default function App() {
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
   );
 
+  const searchItems = NAV_GROUPS.flatMap((g) =>
+    g.items.map(({ to, labelKey, icon: Icon }) => ({ to, label: t(labelKey), group: t(g.labelKey), icon: <Icon size={16} /> })),
+  );
+
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen gap-4 p-3 max-[900px]:gap-0">
       <a
         href="#main-content"
         className="absolute -top-full left-3 z-[100] bg-accent text-white py-2.5 px-4 rounded-lg font-semibold text-sm no-underline focus-visible:top-3"
@@ -161,7 +169,7 @@ export default function App() {
       <button
         type="button"
         className={[
-          "hidden max-[900px]:block fixed inset-0 z-40 bg-[rgba(8,12,18,0.55)] border-none p-0 transition-opacity duration-200 ease-in-out",
+          "hidden max-[900px]:block fixed inset-0 z-40 bg-[rgba(8,12,18,0.45)] backdrop-blur-[2px] border-none p-0 transition-opacity duration-200 ease-in-out",
           navOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
         ].join(" ")}
         aria-hidden={!navOpen}
@@ -171,16 +179,17 @@ export default function App() {
 
       <nav
         className={[
-          "w-62 shrink-0 bg-panel border-r border-border py-5 px-3.5 flex flex-col gap-2 overflow-y-auto",
-          "max-[900px]:fixed max-[900px]:inset-y-0 max-[900px]:left-0 max-[900px]:w-[min(280px,82vw)] max-[900px]:z-50",
-          "max-[900px]:shadow-[var(--shadow-lg)] max-[900px]:transition-transform max-[900px]:duration-[250ms] max-[900px]:ease-[var(--ease)]",
-          navOpen ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-full",
+          "glass-strong w-64 shrink-0 rounded-3xl py-5 px-3.5 flex flex-col gap-2 overflow-y-auto",
+          "sticky top-3 h-[calc(100vh-1.5rem)]",
+          "max-[900px]:fixed max-[900px]:top-3 max-[900px]:bottom-3 max-[900px]:left-3 max-[900px]:h-auto max-[900px]:w-[min(280px,82vw)] max-[900px]:z-50",
+          "max-[900px]:transition-transform max-[900px]:duration-[250ms] max-[900px]:ease-[var(--ease)]",
+          navOpen ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-[110%]",
         ].join(" ")}
         aria-label="Primary"
       >
         <div className="flex items-center gap-2.5 pt-1 px-1.5">
           <span
-            className="grid place-items-center w-8 h-8 rounded-[9px] bg-accent-soft text-accent-text font-bold text-[15px] shrink-0"
+            className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-series-1 text-white font-bold text-[15px] shrink-0 shadow-[0_4px_14px_rgba(20,163,127,0.35)]"
             aria-hidden="true"
           >
             M
@@ -191,7 +200,7 @@ export default function App() {
           </div>
           <button
             type="button"
-            className="hidden max-[900px]:inline-flex ml-auto bg-transparent border-none text-muted p-1.5 rounded-lg cursor-pointer hover:bg-panel-muted hover:text-text"
+            className="hidden max-[900px]:inline-flex ml-auto bg-transparent border-none text-muted p-1.5 rounded-lg cursor-pointer hover:bg-[var(--glass-hover-bg)] hover:text-text"
             onClick={() => setNavOpen(false)}
             aria-label="Close menu"
           >
@@ -199,8 +208,8 @@ export default function App() {
           </button>
         </div>
         {NAV_GROUPS.map((group, index) => (
-          <div className={index === 0 ? "mt-1.5" : "mt-4"} key={group.labelKey}>
-            <p className="m-0 mb-1.5 ml-2.5 text-[0.6875rem] font-bold tracking-[0.06em] uppercase text-muted">{t(group.labelKey)}</p>
+          <div className={index === 0 ? "mt-3" : "mt-4"} key={group.labelKey}>
+            <p className="m-0 mb-1.5 ml-3 text-[0.6875rem] font-bold tracking-[0.06em] uppercase text-muted">{t(group.labelKey)}</p>
             <div className="flex flex-col gap-0.5">
               {group.items.map(({ to, labelKey, icon: Icon, end }) => (
                 <NavLink
@@ -216,29 +225,33 @@ export default function App() {
             </div>
           </div>
         ))}
+        <SeasonCard />
       </nav>
 
       <div className="flex-1 min-w-0 flex flex-col">
         <OfflineBanner />
-        <header className="sticky top-0 z-30 flex items-center gap-3 h-14 px-5 border-b border-border bg-[color-mix(in_srgb,var(--panel)_90%,transparent)] backdrop-blur-[8px] backdrop-saturate-[1.4]">
+        <header className="glass-strong sticky top-3 z-30 flex items-center gap-3 h-16 px-4 rounded-2xl">
           <button
             type="button"
-            className="hidden max-[900px]:inline-flex items-center justify-center bg-transparent border-none text-text p-1.5 -m-1.5 rounded-lg cursor-pointer hover:bg-panel-muted"
+            className="hidden max-[900px]:inline-flex items-center justify-center bg-transparent border-none text-text p-1.5 rounded-lg cursor-pointer hover:bg-[var(--glass-hover-bg)]"
             onClick={() => setNavOpen(true)}
             aria-label="Open menu"
           >
             <MenuIcon size={20} />
           </button>
-          <span className="hidden max-[900px]:block min-w-0 truncate font-semibold text-[0.9375rem]">
+          <span className="hidden max-[640px]:block min-w-0 truncate font-semibold text-[0.9375rem]">
             {activeItem ? t(activeItem.labelKey) : t("app.title")}
           </span>
-          <div className="flex-1" />
+          <div className="flex-1 min-w-0 max-[640px]:hidden">
+            <NavSearch items={searchItems} />
+          </div>
+          <div className="flex-1 hidden max-[640px]:block" />
           <AuthWidget />
           <LanguageToggle />
           <ThemeToggle />
         </header>
         <main
-          className="flex-1 pt-7 px-8 pb-12 max-[900px]:pt-5 max-[900px]:px-4.5 max-[900px]:pb-10 max-[480px]:pt-4 max-[480px]:px-3.5 max-[480px]:pb-9"
+          className="flex-1 pt-7 px-3 pb-12 max-[900px]:pt-5 max-[900px]:px-1 max-[900px]:pb-10 max-[480px]:pt-4 max-[480px]:pb-9"
           id="main-content"
           tabIndex={-1}
         >
@@ -267,6 +280,41 @@ export default function App() {
             </Suspense>
           </ErrorBoundary>
         </main>
+      </div>
+    </div>
+  );
+}
+
+/** Sidebar footer: where we are in Kenya's transmission calendar. */
+function SeasonCard() {
+  const season = seasonStatus();
+  const pct = Math.round(season.progress * 100);
+  const rains = season.name !== "Dry season";
+  return (
+    <div className="mt-auto pt-4">
+      <div className="rounded-2xl border border-(--glass-border) bg-[var(--glass-bg)] p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-muted">Season</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${rains ? "bg-risk-mid-soft text-risk-mid" : "bg-accent-soft text-accent-text"}`}
+          >
+            {season.name}
+          </span>
+        </div>
+        <p className="mt-2 mb-2.5 text-xs leading-snug text-text-secondary">{season.detail}</p>
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-track-bg"
+          role="progressbar"
+          aria-label={`${season.name} progress`}
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className={`h-full rounded-full ${rains ? "bg-risk-mid" : "bg-gradient-to-r from-accent to-series-1"}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
       </div>
     </div>
   );
