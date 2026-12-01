@@ -16,8 +16,8 @@ export default function Card({ children, className }: CardProps) {
   return (
     <div
       className={[
-        "bg-panel border border-border rounded-xl p-5 max-[480px]:p-4 mb-5 shadow-[var(--shadow-sm)]",
-        "transition duration-150 ease-in-out hover:border-border-strong hover:shadow-[var(--shadow)]",
+        "glass rounded-2xl p-5 max-[480px]:p-4 mb-5",
+        "transition duration-200 ease-out hover:bg-[var(--glass-hover-bg)]",
         className,
       ]
         .filter(Boolean)

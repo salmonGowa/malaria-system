@@ -12,8 +12,8 @@ describe("Card", () => {
   it("includes the base panel styling", () => {
     render(<Card>content</Card>);
     const el = screen.getByText("content");
-    expect(el.className).toContain("bg-panel");
-    expect(el.className).toContain("rounded-xl");
+    expect(el.className).toContain("glass");
+    expect(el.className).toContain("rounded-2xl");
   });
 
   it("appends an extra className when given", () => {
