@@ -25,7 +25,7 @@ const sw: Record<TranslationKey, string> = {
   "nav.uploadSimulate": "Pakia na Uige",
   "nav.caseReports": "Ripoti za Wagonjwa",
   "nav.submitReport": "Wasilisha Ripoti",
-  "nav.chainIntegrity": "Uadilifu wa Mnyororo",
+  "nav.chainIntegrity": "Usalama wa Ripoti",
   "nav.forecasts": "Utabiri",
   "nav.generateForecast": "Tengeneza Utabiri",
   "nav.vaccineAllocation": "Ugawaji wa Chanjo",
@@ -49,7 +49,7 @@ const sw: Record<TranslationKey, string> = {
   "page.runAllocation": "Fanya Ugawaji",
   "page.allocationLog": "Kumbukumbu ya Ugawaji",
   "page.facilities": "Vituo vya Afya",
-  "page.chainIntegrity": "Uadilifu wa Mnyororo",
+  "page.chainIntegrity": "Ukaguzi wa Usalama wa Ripoti",
   "page.settings": "Mipangilio ya Usaidizi wa Maamuzi",
 
   "common.signIn": "Ingia",

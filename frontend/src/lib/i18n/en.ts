@@ -18,7 +18,7 @@ const en = {
   "nav.uploadSimulate": "Upload & Simulate",
   "nav.caseReports": "Case Reports",
   "nav.submitReport": "Submit Report",
-  "nav.chainIntegrity": "Chain Integrity",
+  "nav.chainIntegrity": "Report Safety",
   "nav.forecasts": "Forecasts",
   "nav.generateForecast": "Generate Forecast",
   "nav.vaccineAllocation": "Vaccine Allocation",
@@ -42,7 +42,7 @@ const en = {
   "page.runAllocation": "Run Allocation",
   "page.allocationLog": "Allocation Log",
   "page.facilities": "Facilities",
-  "page.chainIntegrity": "Chain Integrity",
+  "page.chainIntegrity": "Report Safety Check",
   "page.settings": "Decision Support Settings",
 
   "common.signIn": "Sign in",
