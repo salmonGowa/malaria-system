@@ -27,7 +27,7 @@ export function mountMosquito(
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 
-  const hemi = new THREE.HemisphereLight(0x9a8cd0, 0x0a0812, 0.7);
+  const hemi = new THREE.HemisphereLight(0x8cc4d4, 0x06141c, 0.7);
   scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffb59a, 2.4);
   key.position.set(3, 4, 5);
@@ -35,10 +35,10 @@ export function mountMosquito(
   const fill = new THREE.DirectionalLight(0x6d8cff, 0.6);
   fill.position.set(-4, -2, 3);
   scene.add(fill);
-  const rimA = new THREE.PointLight(0x7c5cff, 45, 20);
+  const rimA = new THREE.PointLight(0x2fae8f, 45, 20);
   rimA.position.set(-3, 1.5, -3);
   scene.add(rimA);
-  const rimB = new THREE.PointLight(0xff9e7a, 22, 20);
+  const rimB = new THREE.PointLight(0x3987e5, 22, 20);
   rimB.position.set(3, -1, -2.5);
   scene.add(rimB);
 
@@ -50,7 +50,7 @@ export function mountMosquito(
     clearcoat: 0.4,
     clearcoatRoughness: 0.5,
     sheen: 0.6,
-    sheenColor: new THREE.Color(0xa78bfa),
+    sheenColor: new THREE.Color(0x5fd4c0),
     sheenRoughness: 0.5,
   });
   const abdomenMat = chitin.clone();
@@ -183,13 +183,13 @@ export function mountMosquito(
   const DUST = 420;
   const dustPos = new Float32Array(DUST * 3);
   const dustCol = new Float32Array(DUST * 3);
-  const peach = new THREE.Color(0xff9e7a);
-  const violet = new THREE.Color(0xa78bfa);
+  const teal = new THREE.Color(0x4fd1ab);
+  const blue = new THREE.Color(0x60a5fa);
   for (let i = 0; i < DUST; i++) {
     dustPos[i * 3] = (Math.random() - 0.5) * 9;
     dustPos[i * 3 + 1] = (Math.random() - 0.5) * 6;
     dustPos[i * 3 + 2] = (Math.random() - 0.5) * 6 - 1;
-    const c = violet.clone().lerp(peach, Math.random());
+    const c = blue.clone().lerp(teal, Math.random());
     dustCol.set([c.r, c.g, c.b], i * 3);
   }
   const dustGeo = new THREE.BufferGeometry();
@@ -254,7 +254,7 @@ export function mountMosquito(
   const setTheme = (theme: SceneTheme) => {
     const light = theme === "light";
     hemi.intensity = light ? 1.3 : 0.7;
-    hemi.groundColor.set(light ? 0x6b5a70 : 0x0a0812);
+    hemi.groundColor.set(light ? 0x5a7a80 : 0x06141c);
     key.intensity = light ? 2.8 : 2.4;
     rimA.intensity = light ? 22 : 45;
     rimB.intensity = light ? 12 : 22;
