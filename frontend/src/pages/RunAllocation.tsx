@@ -55,7 +55,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={
         "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors " +
-        (active ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-panel text-text-secondary hover:border-border-strong")
+        (active ? "border-accent bg-accent-soft text-accent-text" : "border-border glass-fill text-text-secondary hover:border-border-strong")
       }
     >
       {children}
