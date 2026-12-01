@@ -539,7 +539,7 @@ export default function OutbreakSimulator({
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
                       (active
                         ? "border-accent bg-accent-soft text-accent-text"
-                        : "border-border bg-panel text-text-secondary hover:border-border-strong")
+                        : "border-border glass-fill text-text-secondary hover:border-border-strong")
                     }
                   >
                     {st(`preset.${p.key}` as SimKey)}

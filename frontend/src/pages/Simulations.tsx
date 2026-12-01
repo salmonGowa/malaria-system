@@ -63,7 +63,7 @@ export default function Simulations() {
               className={
                 "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition duration-150 " +
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-                (active ? "border-accent bg-accent-soft shadow-[var(--shadow-sm)]" : "border-border bg-panel hover:border-border-strong")
+                (active ? "border-accent bg-accent-soft shadow-[var(--shadow-sm)]" : "border-border glass-fill hover:border-border-strong")
               }
             >
               <span className={`grid size-9 flex-none place-items-center rounded-lg ${active ? "bg-accent text-white" : "bg-panel-muted text-muted"}`}>
