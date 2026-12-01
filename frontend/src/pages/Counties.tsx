@@ -258,7 +258,7 @@ export default function Counties() {
                 className={FIELD_INPUT_CLASS}
               />
             </div>
-            <div role="group" aria-label="Sort counties" className="flex gap-1 rounded-[10px] border border-border bg-panel p-1">
+            <div role="group" aria-label="Sort counties" className="flex gap-1 rounded-[10px] border border-border glass-fill p-1">
               {(
                 [
                   ["risk", "Highest risk"],
@@ -299,7 +299,7 @@ export default function Counties() {
                     <Link
                       to={`/counties/${c.id}`}
                       className={
-                        "group flex h-full flex-col rounded-xl border border-border bg-panel p-4 text-inherit no-underline shadow-[var(--shadow-sm)] " +
+                        "group flex h-full flex-col rounded-2xl glass p-4 text-inherit no-underline " +
                         "transition hover:-translate-y-px hover:border-border-strong hover:shadow-[var(--shadow)] " +
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       }
