@@ -269,3 +269,46 @@ export function SettingsIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function SearchIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Svg>
+  );
+}
+
+export function WifiOffIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2 2l20 20" />
+      <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+      <path d="M5 12.86a10 10 0 0 1 5.17-2.69" />
+      <path d="M13.83 10.17A10 10 0 0 1 19 12.86" />
+      <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+      <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+      <path d="M12 20h.01" />
+    </Svg>
+  );
+}
+
+/** A wax-seal rosette with a tick — "this report's seal is intact". */
+export function SealIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 2l2.2 1.6 2.7-.2 1 2.5 2.4 1.3-.4 2.7L21.5 12l-1.6 2.2.4 2.7-2.4 1.3-1 2.5-2.7-.2L12 22l-2.2-1.6-2.7.2-1-2.5-2.4-1.3.4-2.7L2.5 12l1.6-2.2-.4-2.7 2.4-1.3 1-2.5 2.7.2Z" />
+      <path d="m8.5 12 2.3 2.3 4.7-4.6" />
+    </Svg>
+  );
+}
+
+/** The same seal, cracked through — "this report's seal is broken". */
+export function BrokenSealIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 2l2.2 1.6 2.7-.2 1 2.5 2.4 1.3-.4 2.7L21.5 12l-1.6 2.2.4 2.7-2.4 1.3-1 2.5-2.7-.2L12 22l-2.2-1.6-2.7.2-1-2.5-2.4-1.3.4-2.7L2.5 12l1.6-2.2-.4-2.7 2.4-1.3 1-2.5 2.7.2Z" />
+      <path d="M13 4.5 10.5 10l3 2.5-2.5 7" />
+    </Svg>
+  );
+}
