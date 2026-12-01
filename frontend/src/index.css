@@ -108,6 +108,19 @@
   --radius-lg: 16px;
 
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Glass surfaces (see @utility glass below) and the gradient they sit on. */
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-strong-bg: rgba(255, 255, 255, 0.74);
+  --glass-hover-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-shadow: 0 8px 32px rgba(15, 60, 80, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-active: rgba(255, 255, 255, 0.92);
+  --app-backdrop:
+    radial-gradient(1100px 700px at 8% -12%, #b9e8dc 0%, transparent 60%),
+    radial-gradient(900px 700px at 102% 8%, #c4d9f6 0%, transparent 58%),
+    radial-gradient(1000px 800px at 45% 115%, #b8e2f1 0%, transparent 62%),
+    linear-gradient(160deg, #e7f3f2 0%, #e5edf7 100%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -142,6 +155,17 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 0 2px 6px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.24);
     --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.28);
+    --glass-bg: rgba(16, 32, 44, 0.55);
+    --glass-strong-bg: rgba(12, 26, 38, 0.7);
+    --glass-hover-bg: rgba(24, 44, 58, 0.66);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --glass-active: rgba(255, 255, 255, 0.1);
+    --app-backdrop:
+      radial-gradient(1100px 700px at 12% -12%, rgba(20, 150, 135, 0.42) 0%, transparent 60%),
+      radial-gradient(900px 700px at 102% 18%, rgba(37, 99, 235, 0.3) 0%, transparent 58%),
+      radial-gradient(1000px 800px at 40% 118%, rgba(14, 116, 144, 0.42) 0%, transparent 62%),
+      linear-gradient(160deg, #06141c 0%, #08192a 50%, #07121f 100%);
   }
 }
 
@@ -176,6 +200,48 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.24);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --glass-bg: rgba(16, 32, 44, 0.55);
+  --glass-strong-bg: rgba(12, 26, 38, 0.7);
+  --glass-hover-bg: rgba(24, 44, 58, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --glass-active: rgba(255, 255, 255, 0.1);
+  --app-backdrop:
+    radial-gradient(1100px 700px at 12% -12%, rgba(20, 150, 135, 0.42) 0%, transparent 60%),
+    radial-gradient(900px 700px at 102% 18%, rgba(37, 99, 235, 0.3) 0%, transparent 58%),
+    radial-gradient(1000px 800px at 40% 118%, rgba(14, 116, 144, 0.42) 0%, transparent 62%),
+    linear-gradient(160deg, #06141c 0%, #08192a 50%, #07121f 100%);
+}
+
+
+/* ==========================================================================
+   Glass surfaces
+   `glass` — a frosted card/panel: translucent fill, blur, hairline highlight
+   border and soft shadow. `glass-strong` — same, more opaque, for chrome
+   (sidebar, top bar). `glass-fill` — just the fill + blur, for small tiles
+   that keep their own border colour.
+   ========================================================================== */
+
+@utility glass {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+@utility glass-strong {
+  background-color: var(--glass-strong-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+@utility glass-fill {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 
 /* ==========================================================================
@@ -194,7 +260,10 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--app-backdrop);
+  background-attachment: fixed;
+  min-height: 100vh;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
@@ -344,7 +413,7 @@ tbody tr {
 }
 
 tbody tr:nth-child(even) {
-  background: var(--panel-muted);
+  background: color-mix(in srgb, var(--panel-muted) 45%, transparent);
 }
 
 tbody tr:hover {
