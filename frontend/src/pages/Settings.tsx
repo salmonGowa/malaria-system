@@ -262,7 +262,7 @@ export default function Settings() {
       </Section>
 
       {!username && (
-        <p className="mb-5 rounded-xl border border-border bg-panel px-4 py-3 text-[0.8125rem] text-muted">
+        <p className="mb-5 rounded-2xl glass px-4 py-3 text-[0.8125rem] text-muted">
           The cutoffs below are shown read-only. <strong className="text-text-secondary">Sign in</strong> at the top right to
           change them.
         </p>
@@ -386,7 +386,7 @@ export default function Settings() {
           <div
             className={
               "sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-shadow " +
-              (isDirty ? "border-accent bg-panel shadow-[var(--shadow-lg)]" : "border-border bg-panel")
+              (isDirty ? "border-accent glass-fill shadow-[var(--shadow-lg)]" : "border-border glass-fill")
             }
           >
             <span className="flex items-center gap-2 text-[0.8125rem]">
