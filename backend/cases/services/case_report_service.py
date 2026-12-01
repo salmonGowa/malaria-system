@@ -97,8 +97,18 @@ class CaseReportService:
         records = []
         first_failure = None
 
-        for record in CaseReport.objects.order_by("id"):
-            self_valid = record.verify_chain_link()
+        # One query for "which records have been corrected", instead of a
+        # reverse-FK lookup per record.
+        superseded_ids = set(
+            CaseReport.objects.exclude(supersedes__isnull=True).values_list("supersedes_id", flat=True)
+        )
+
+        for record in CaseReport.objects.select_related("county", "facility").order_by("id"):
+            # Recomputed once and returned alongside the stored value, so the
+            # UI can show the two seals side by side (the "compare" view)
+            # rather than only a pass/fail flag.
+            computed_hash = record._compute_hash()
+            self_valid = record.record_hash == computed_hash
             link_valid = record.previous_hash == expected_previous_hash
             record_valid = self_valid and link_valid
 
@@ -123,7 +133,11 @@ class CaseReportService:
                     "facility_name": record.facility.name,
                     "confirmed_cases": record.confirmed_cases,
                     "record_hash": record.record_hash,
+                    "computed_hash": computed_hash,
                     "previous_hash": record.previous_hash,
+                    "expected_previous_hash": expected_previous_hash,
+                    "supersedes_id": record.supersedes_id,
+                    "is_superseded": record.id in superseded_ids,
                     "self_valid": self_valid,
                     "link_valid": link_valid,
                     "valid": record_valid,
