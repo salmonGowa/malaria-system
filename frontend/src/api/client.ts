@@ -286,7 +286,16 @@ export interface ChainRecordStatus {
   facility_name: string;
   confirmed_cases: number;
   record_hash: string;
+  /** The seal recomputed server-side from the record's current content —
+   * equal to record_hash unless the record was edited after creation. */
+  computed_hash: string;
   previous_hash: string;
+  /** The previous record's stored record_hash — what previous_hash should be. */
+  expected_previous_hash: string;
+  /** Set when this record is a correction of an earlier one. */
+  supersedes_id: number | null;
+  /** True when a later correction replaced this record. */
+  is_superseded: boolean;
   self_valid: boolean;
   link_valid: boolean;
   valid: boolean;
