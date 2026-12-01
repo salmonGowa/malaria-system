@@ -57,24 +57,24 @@ test.describe.serial("core flows", () => {
     await expect(firstRow).toContainText(E2E_USERNAME);
   });
 
-  test("verify chain reports intact (or names exactly where it isn't)", async ({ page }) => {
+  test("report safety check reports all safe (or names exactly what isn't)", async ({ page }) => {
     await page.goto("/chain-integrity");
 
     // Whichever it is, the page must reach a real, non-error verdict from
     // the backend's verify_chain endpoint — not hang on "Verifying…".
-    const headline = page.getByText(/^(Chain intact|Chain integrity failure)$/);
+    const headline = page.getByText(/^(All reports are safe|Some reports need checking)$/);
     await expect(headline).toBeVisible({ timeout: 10_000 });
-    const isValid = (await headline.textContent()) === "Chain intact";
+    const isValid = (await headline.textContent()) === "All reports are safe";
 
     if (isValid) {
-      await expect(page.getByText(/All \d[\d,]* records verified/)).toBeVisible();
+      await expect(page.getByText(/All \d[\d,]* reports still match their seals/)).toBeVisible();
     } else {
       // This assertion doesn't get here on a normal run — a broken chain
       // means someone tampered with case_reports rows directly (e.g. a raw
       // SQL UPDATE in a Django shell, as docs/architecture.md's hash-chain
       // rationale discusses). Either way the requirement being tested is
       // the same: the UI must *report* it plainly, never mask it as valid.
-      await expect(page.getByText(/records? failed verification/)).toBeVisible();
+      await expect(page.getByText(/reports no longer match their seals/)).toBeVisible();
     }
   });
 });
