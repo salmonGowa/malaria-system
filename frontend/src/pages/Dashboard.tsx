@@ -8,6 +8,8 @@ import {
   CartesianGrid,
   Cell,
   LabelList,
+  Pie,
+  PieChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -18,6 +20,7 @@ import {
 import {
   api,
   CaseReport,
+  ChainVerificationResult,
   ClimateObservation,
   County,
   ForecastRun,
@@ -26,33 +29,53 @@ import {
   ModelInfo,
   VaccineAllocation,
 } from "../api/client";
-import Card from "../components/Card";
 import ChartTooltip from "../components/ChartTooltip";
 import {
   AlertIcon,
   AllocationIcon,
   CaseReportIcon,
   ForecastIcon,
+  HospitalIcon,
+  MapPinIcon,
   SparkleIcon,
+  TrendDownIcon,
+  TrendUpIcon,
   UserIcon,
 } from "../components/icons";
-import KpiCard, { KPI_HINT_CLASS, KPI_LABEL_CLASS, KPI_ROW_CLASS, KPI_VALUE_CLASS, kpiCardClass } from "../components/KpiCard";
+import { KPI_HINT_CLASS, KPI_LABEL_CLASS, KPI_VALUE_CLASS, kpiCardClass, type KpiTone } from "../components/KpiCard";
 // Lazy: Leaflet (+ its CSS) is a big, map-only dependency that isn't needed
-// for the rest of this landing page's first paint — see App.tsx's own
-// per-route splitting for the same reasoning.
+// for the rest of this page's first paint — see App.tsx's own per-route
+// splitting for the same reasoning.
 const RiskMap = lazy(() => import("../components/RiskMap"));
 import {
   allocationByCounty,
-  caseTrend,
   historicalCaseTrend,
   historicalRainfallTrend,
   latestForecastByCounty,
   seasonalClimatology,
 } from "../lib/analytics";
+import { useAuth } from "../lib/auth";
 import { BANNER_WARNING_CLASS } from "../lib/bannerClasses";
 import { btnClass } from "../lib/buttonClasses";
 import { AXIS, BAR_ROW, CATEGORY_AXIS, CURSOR, GRID, GRID_VERTICAL, LINE_CURSOR } from "../lib/chartTheme";
-import { formatCompact, formatDayLabel, formatMonthTick, formatNumber, riskBand } from "../lib/format";
+import {
+  buildAlerts,
+  caseBuckets,
+  comparePeriods,
+  greeting,
+  pctChange,
+  riskMix,
+  type AlertTone,
+  type Granularity,
+} from "../lib/dashboardSummary";
+import {
+  formatCompact,
+  formatDayLabel,
+  formatMonthTick,
+  formatNumber,
+  formatRelativeTime,
+  riskBand,
+} from "../lib/format";
 import { useLanguage } from "../lib/i18n";
 import { PLACEHOLDER_NOTE_CLASS, ROUTE_LOADING_CLASS } from "../lib/noteClasses";
 import { useThresholds } from "../lib/useThresholds";
@@ -68,8 +91,18 @@ const RISK_COLORS: Record<"high" | "mid" | "low", string> = {
 const LONG_RAINS = new Set([2, 3, 4]);
 const SHORT_RAINS = new Set([9, 10, 11]);
 
+const GRID_HERO = "grid gap-x-5 min-[1101px]:grid-cols-[1.6fr_1fr]";
 const GRID_2 = "grid gap-x-5 min-[1101px]:grid-cols-[1.45fr_1fr]";
 const GRID_EQUAL = "grid gap-x-5 min-[1101px]:grid-cols-2";
+
+/** Frosted-glass panel — the shared `glass` utility (index.css). */
+const GLASS = "glass rounded-2xl";
+/** Hover lift for small, self-contained tiles; skipped under reduced motion. */
+const LIFT = "transition duration-200 ease-out motion-safe:hover:-translate-y-1 hover:shadow-[var(--shadow-lg)]";
+
+function GlassCard({ children, className, lift = false }: { children: ReactNode; className?: string; lift?: boolean }) {
+  return <div className={[GLASS, "p-5 max-[480px]:p-4 mb-5", lift ? LIFT : "", className].filter(Boolean).join(" ")}>{children}</div>;
+}
 
 function LegendChip({ color, label, dashed = false }: { color: string; label: string; dashed?: boolean }) {
   return (
@@ -85,7 +118,7 @@ function LegendChip({ color, label, dashed = false }: { color: string; label: st
 }
 
 /** Card with a consistent header: title + one-line subtitle on the left,
- * an optional legend on the right, then the chart. */
+ * an optional legend/control on the right, then the chart. */
 function ChartCard({
   title,
   subtitle,
@@ -102,7 +135,7 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <Card className={`flex flex-col ${className ?? ""}`}>
+    <GlassCard className={`flex flex-col ${className ?? ""}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h3 className="m-0 text-[0.95rem] font-semibold text-text">{title}</h3>
@@ -112,7 +145,7 @@ function ChartCard({
       </div>
       <div className="flex-1">{children}</div>
       {footer && <div className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted">{footer}</div>}
-    </Card>
+    </GlassCard>
   );
 }
 
@@ -124,19 +157,124 @@ function EmptyChart({ children }: { children: ReactNode }) {
   );
 }
 
+/** Week/Month switch, styled as a pill group. */
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-full border border-border bg-panel-muted/70 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={[
+            "cursor-pointer rounded-full border-none px-3 py-1 text-xs font-semibold transition-colors",
+            value === o.value ? "bg-text text-bg shadow-sm" : "bg-transparent text-muted hover:text-text",
+          ].join(" ")}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Period-over-period change badge. `upIsBad` picks the colour: more cases or
+ * deaths is red, more facility reporting is green. */
+function ChangeBadge({ pct, upIsBad = true }: { pct: number | null; upIsBad?: boolean }) {
+  if (pct === null) return null;
+  const rounded = Math.round(pct);
+  if (rounded === 0) {
+    return <span className="rounded-full bg-panel-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-muted">0%</span>;
+  }
+  const up = rounded > 0;
+  const bad = up === upIsBad;
+  return (
+    <span
+      className={[
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums",
+        bad ? "bg-risk-high-soft text-risk-high" : "bg-risk-low-soft text-risk-low",
+      ].join(" ")}
+      aria-label={`${up ? "Up" : "Down"} ${Math.abs(rounded)}% on the previous 7 days`}
+    >
+      {up ? <TrendUpIcon size={12} /> : <TrendDownIcon size={12} />}
+      {Math.abs(rounded)}%
+    </span>
+  );
+}
+
+const TONE_ICON: Record<KpiTone, string> = {
+  high: "bg-risk-high-soft text-risk-high",
+  mid: "bg-risk-mid-soft text-risk-mid",
+  low: "bg-risk-low-soft text-risk-low",
+  neutral: "bg-accent-soft text-accent-text",
+};
+
+function StatTile({
+  label,
+  value,
+  hint,
+  icon,
+  tone = "neutral",
+  badge,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: ReactNode;
+  tone?: KpiTone;
+  badge?: ReactNode;
+}) {
+  return (
+    <div className={`${GLASS} ${LIFT} flex flex-col p-4`}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <span className={`grid size-9 place-items-center rounded-xl ${TONE_ICON[tone]}`} aria-hidden="true">
+          {icon}
+        </span>
+        {badge}
+      </div>
+      <div className="text-[1.75rem] max-[480px]:text-2xl font-bold leading-none tracking-[-0.02em] tabular-nums text-text">{value}</div>
+      <div className="mt-2 text-[0.8125rem] font-medium text-text-secondary">{label}</div>
+      {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
+    </div>
+  );
+}
+
+const ALERT_TAG: Record<AlertTone, string> = {
+  high: "bg-risk-high-soft text-risk-high",
+  mid: "bg-risk-mid-soft text-risk-mid",
+  low: "bg-risk-low-soft text-risk-low",
+  info: "bg-accent-soft text-accent-text",
+};
+
+function whenLabel(when: string): string {
+  if (!when) return "";
+  return when.length === 10 ? formatDayLabel(when) : formatRelativeTime(when);
+}
+
 function DashboardSkeleton() {
-  const block = "animate-pulse rounded-xl border border-border bg-panel";
+  const block = `animate-pulse ${GLASS}`;
   return (
     <div role="status" aria-busy="true" aria-label="Loading analytics">
-      <div className="mb-6 h-12 w-72 animate-pulse rounded-lg bg-panel-muted" />
-      <div className={KPI_ROW_CLASS}>
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className={`${block} h-[118px]`} />
-        ))}
+      <div className="mb-6 h-14 w-80 animate-pulse rounded-xl bg-panel-muted/70" />
+      <div className={GRID_HERO}>
+        <div className={`${block} mb-5 h-[340px]`} />
+        <div className={`${block} mb-5 h-[340px]`} />
       </div>
-      <div className={GRID_2}>
-        <div className={`${block} mb-5 h-[360px]`} />
-        <div className={`${block} mb-5 h-[360px]`} />
+      <div className="mb-5 grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className={`${block} h-[136px]`} />
+        ))}
       </div>
     </div>
   );
@@ -144,6 +282,7 @@ function DashboardSkeleton() {
 
 export default function Dashboard() {
   const { t } = useLanguage();
+  const { username } = useAuth();
   const thresholds = useThresholds();
   const [counties, setCounties] = useState<County[]>([]);
   const [reports, setReports] = useState<CaseReport[]>([]);
@@ -152,9 +291,11 @@ export default function Dashboard() {
   const [historicalCases, setHistoricalCases] = useState<HistoricalCaseData[]>([]);
   const [rainfall, setRainfall] = useState<ClimateObservation[]>([]);
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+  const [chain, setChain] = useState<ChainVerificationResult | null>(null);
   const [modelInfoError, setModelInfoError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [granularity, setGranularity] = useState<Granularity>("week");
 
   useEffect(() => {
     Promise.all([
@@ -176,6 +317,9 @@ export default function Dashboard() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
 
+    // Report safety check: only feeds the alerts list, so a failure is silent.
+    api.verifyChain().then(setChain).catch(() => {});
+
     mlApi
       .modelInfo()
       .then(setModelInfo)
@@ -183,7 +327,13 @@ export default function Dashboard() {
   }, []);
 
   const latestForecasts = useMemo(() => latestForecastByCounty(forecasts), [forecasts]);
-  const trend = useMemo(() => caseTrend(reports), [reports]);
+  const buckets = useMemo(() => caseBuckets(reports, granularity, 12), [reports, granularity]);
+  const period = useMemo(() => comparePeriods(reports, 7), [reports]);
+  const mix = useMemo(() => riskMix(counties, latestForecasts, thresholds), [counties, latestForecasts, thresholds]);
+  const alerts = useMemo(
+    () => buildAlerts({ counties, latest: latestForecasts, reports, allocations, thresholds, chain }),
+    [counties, latestForecasts, reports, allocations, thresholds, chain],
+  );
   const historicalTrend = useMemo(() => historicalCaseTrend(historicalCases), [historicalCases]);
   const rainfallTrend = useMemo(() => historicalRainfallTrend(rainfall), [rainfall]);
   const climatology = useMemo(() => seasonalClimatology(rainfall), [rainfall]);
@@ -219,15 +369,30 @@ export default function Dashboard() {
       };
     })
     .sort((a, b) => b.risk - a.risk)
-    .slice(0, 12);
+    .slice(0, 8);
 
   // Zero-dose counties would be empty rows; they're counted in the footer instead.
   const fundedCounties = allocationData.filter((a) => a.doses > 0);
   const allocationChartData = [...fundedCounties].sort((a, b) => b.doses - a.doses).slice(0, 10);
   const unfundedCount = allocationData.length - fundedCounties.length;
 
-  const trendData = trend.map((d) => ({ ...d, ts: Date.parse(`${d.date}T00:00:00Z`) }));
-  const latestReportDate = trend.length > 0 ? trend[trend.length - 1].date : null;
+  // Every bar muted except the latest, which carries the accent — the eye
+  // lands on "this week" first, the rest is context.
+  const bucketData = buckets.map((b, i) => ({
+    ...b,
+    fill: i === buckets.length - 1 ? "var(--accent)" : "color-mix(in srgb, var(--accent) 32%, transparent)",
+  }));
+  const bucketChange =
+    buckets.length >= 2 ? pctChange(buckets[buckets.length - 1].confirmed, buckets[buckets.length - 2].confirmed) : null;
+
+  const forecastCount = mix.high + mix.mid + mix.low;
+  const mixData = [
+    { name: "High", value: mix.high, fill: RISK_COLORS.high },
+    { name: "Medium", value: mix.mid, fill: RISK_COLORS.mid },
+    { name: "Low", value: mix.low, fill: RISK_COLORS.low },
+    { name: "No forecast", value: mix.none, fill: "var(--border-strong)" },
+  ];
+  const highShare = mix.total > 0 ? Math.round((mix.high / mix.total) * 100) : 0;
 
   const seasonalData = climatology.map((m, i) => ({
     ...m,
@@ -248,21 +413,28 @@ export default function Dashboard() {
     return <DashboardSkeleton />;
   }
 
+  const weekHint = period.end ? `week to ${formatDayLabel(period.end)}` : "no reports yet";
+
   return (
     <div>
+
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="m-0 text-[1.6rem] font-bold tracking-[-0.02em] text-text">{t("page.analyticsOverview")}</h2>
+          <p className="m-0 mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-accent-text">{t("page.analyticsOverview")}</p>
+          <h2 className="m-0 text-[1.75rem] font-bold tracking-[-0.02em] text-text">
+            {greeting()}
+            {username ? `, ${username}` : ""}
+          </h2>
           <p className="mt-1 mb-0 text-sm text-muted">
             Malaria cases, outbreak risk and vaccine supply across {counties.length || "the"} lake-region &amp; coastal
             counties.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {latestReportDate && (
-            <span className="mr-1 flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs text-muted">
+          {period.end && (
+            <span className={`mr-1 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-muted ${GLASS}`}>
               <span className="size-1.5 rounded-full bg-risk-low" />
-              Latest report {formatDayLabel(latestReportDate)}
+              Latest report {formatDayLabel(period.end)}
             </span>
           )}
           <Link className={btnClass("secondary", { className: "no-underline" })} to="/run-allocation">
@@ -284,41 +456,6 @@ export default function Dashboard() {
 
       {counties.length > 0 && (
         <>
-          <div className={KPI_ROW_CLASS}>
-            <KpiCard
-              label={t("kpi.confirmedCasesAllTime")}
-              value={formatNumber(totalConfirmed)}
-              hint={`${formatNumber(reports.length)} facility reports`}
-              icon={<CaseReportIcon size={16} />}
-            />
-            <KpiCard
-              label={t("kpi.casesPer1000")}
-              value={casesPer1000 !== null ? casesPer1000.toFixed(1) : "—"}
-              hint={casesPer1000 !== null ? `${countiesWithPopulation.length} counties with known population` : "no population data"}
-              icon={<UserIcon size={16} />}
-            />
-            <KpiCard
-              label={t("kpi.deathsReported")}
-              value={formatNumber(totalDeaths)}
-              hint={totalConfirmed > 0 ? `${((totalDeaths / totalConfirmed) * 100).toFixed(1)}% of confirmed cases` : undefined}
-              tone={totalDeaths > 0 ? "high" : "neutral"}
-              icon={<AlertIcon size={16} />}
-            />
-            <KpiCard
-              label={t("kpi.avgOutbreakRisk")}
-              value={avgRisk !== null ? avgRisk.toFixed(2) : "—"}
-              hint={avgRisk !== null ? `across ${latestForecasts.size} counties` : "no forecast runs yet"}
-              tone={avgRisk !== null ? riskBand(avgRisk, thresholds) : "neutral"}
-              icon={<ForecastIcon size={16} />}
-            />
-            <KpiCard
-              label={t("kpi.dosesAllocated")}
-              value={formatCompact(totalDosesAllocated)}
-              hint={`${allocations.length} allocation run(s)`}
-              icon={<AllocationIcon size={16} />}
-            />
-          </div>
-
           {forecastsAreAllPlaceholder && (
             <p className={BANNER_WARNING_CLASS}>
               Every forecast currently on record is from the untrained placeholder model
@@ -327,75 +464,208 @@ export default function Dashboard() {
             </p>
           )}
 
-          <div className={GRID_2}>
+          {/* Hero row: case volume + risk mix */}
+          <div className={GRID_HERO}>
             <ChartCard
-              title="Case trend"
-              subtitle="Real facility reports, summed across all counties"
+              title="Confirmed cases"
+              subtitle={`Facility reports per ${granularity}, all counties`}
               legend={
-                <>
-                  <LegendChip color="var(--accent)" label="Confirmed" />
-                  <LegendChip color="var(--risk-mid)" label="Suspected" dashed />
-                </>
+                <Segmented
+                  label="Group cases by"
+                  value={granularity}
+                  onChange={setGranularity}
+                  options={[
+                    { value: "week", label: "Weekly" },
+                    { value: "month", label: "Monthly" },
+                  ]}
+                />
               }
             >
-              {trendData.length === 0 ? (
+              {bucketData.length === 0 ? (
                 <EmptyChart>No case reports yet.</EmptyChart>
               ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={trendData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="confirmedGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid {...GRID} />
-                    <XAxis
-                      {...AXIS}
-                      dataKey="ts"
-                      type="number"
-                      scale="time"
-                      domain={["dataMin", "dataMax"]}
-                      tickFormatter={(ts: number) => formatMonthTick(new Date(ts).toISOString())}
-                      minTickGap={36}
-                    />
-                    <YAxis {...AXIS} tickFormatter={formatCompact} width={52} />
-                    <Tooltip
-                      cursor={LINE_CURSOR}
-                      content={
-                        <ChartTooltip
-                          labelFormatter={(ts) => formatDayLabel(new Date(Number(ts)).toISOString())}
-                          valueFormatter={(v) => formatNumber(v)}
-                        />
-                      }
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="confirmed"
-                      name="Confirmed"
-                      stroke="var(--accent)"
-                      fill="url(#confirmedGradient)"
-                      strokeWidth={2}
-                      activeDot={{ r: 4, strokeWidth: 0 }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="suspected"
-                      name="Suspected"
-                      stroke="var(--risk-mid)"
-                      fill="none"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 3"
-                      activeDot={{ r: 3, strokeWidth: 0 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <>
+                  <div className="mb-3 flex items-baseline gap-3">
+                    <span className="text-[1.6rem] font-bold tracking-[-0.02em] tabular-nums text-text">
+                      {formatNumber(bucketData[bucketData.length - 1].confirmed)}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {granularity === "week" ? "week of" : ""} {bucketData[bucketData.length - 1].label}
+                    </span>
+                    <ChangeBadge pct={bucketChange} />
+                  </div>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={bucketData} margin={{ top: 4, right: 4, left: -12, bottom: 0 }} barCategoryGap="22%">
+                      <CartesianGrid {...GRID} />
+                      <XAxis {...AXIS} dataKey="label" minTickGap={12} />
+                      <YAxis {...AXIS} tickFormatter={formatCompact} width={48} />
+                      <Tooltip cursor={CURSOR} content={<ChartTooltip valueFormatter={(v) => formatNumber(v)} />} />
+                      <Bar dataKey="confirmed" name="Confirmed" radius={[6, 6, 2, 2]}>
+                        {bucketData.map((b) => (
+                          <Cell key={b.start} fill={b.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </>
+              )}
+            </ChartCard>
+
+            <ChartCard title="Risk mix" subtitle="Counties by latest forecast band">
+              {mix.total === 0 ? (
+                <EmptyChart>No counties yet.</EmptyChart>
+              ) : (
+                <div className="flex h-full flex-col">
+                  <div className="relative mx-auto h-[190px] w-full max-w-[220px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Tooltip content={<ChartTooltip valueFormatter={(v) => `${v} ${v === 1 ? "county" : "counties"}`} />} />
+                        <Pie
+                          data={mixData.filter((d) => d.value > 0)}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius="70%"
+                          outerRadius="96%"
+                          paddingAngle={3}
+                          cornerRadius={5}
+                          stroke="none"
+                          startAngle={90}
+                          endAngle={-270}
+                        >
+                          {mixData
+                            .filter((d) => d.value > 0)
+                            .map((d) => (
+                              <Cell key={d.name} fill={d.fill} />
+                            ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
+                      <span className="text-[1.6rem] font-bold leading-none tabular-nums text-text">{highShare}%</span>
+                      <span className="mt-1 text-[0.6875rem] text-muted">high risk</span>
+                    </div>
+                  </div>
+                  <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-2 p-0">
+                    {mixData.map((d) => (
+                      <li key={d.name} className="flex items-center justify-between gap-2 rounded-lg bg-panel-muted/60 px-2.5 py-1.5 text-xs">
+                        <span className="flex items-center gap-1.5 text-text-secondary">
+                          <span className="size-2 rounded-full" style={{ background: d.fill }} />
+                          {d.name}
+                        </span>
+                        <span className="font-semibold tabular-nums text-text">{d.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 mb-0 text-xs text-muted">
+                    {forecastCount > 0 && avgRisk !== null
+                      ? `Average risk ${avgRisk.toFixed(2)} across ${forecastCount} forecast ${forecastCount === 1 ? "county" : "counties"}.`
+                      : "No forecast runs yet."}
+                  </p>
+                </div>
+              )}
+            </ChartCard>
+          </div>
+
+          {/* Stat tiles: this week first, then all-time context */}
+          <div className="mb-5 grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2 max-[480px]:gap-3">
+            <StatTile
+              label="Confirmed cases, last 7 days"
+              value={formatNumber(period.current.confirmed)}
+              hint={weekHint}
+              icon={<CaseReportIcon size={17} />}
+              badge={<ChangeBadge pct={pctChange(period.current.confirmed, period.previous.confirmed)} />}
+            />
+            <StatTile
+              label="Deaths, last 7 days"
+              value={formatNumber(period.current.deaths)}
+              hint={weekHint}
+              tone={period.current.deaths > 0 ? "high" : "neutral"}
+              icon={<AlertIcon size={17} />}
+              badge={<ChangeBadge pct={pctChange(period.current.deaths, period.previous.deaths)} />}
+            />
+            <StatTile
+              label="Facility reports, last 7 days"
+              value={formatNumber(period.current.reports)}
+              hint={weekHint}
+              icon={<HospitalIcon size={17} />}
+              badge={<ChangeBadge pct={pctChange(period.current.reports, period.previous.reports)} upIsBad={false} />}
+            />
+            <StatTile
+              label="High-risk counties"
+              value={`${mix.high}`}
+              hint={`of ${mix.total} counties`}
+              tone={mix.high > 0 ? "high" : "low"}
+              icon={<MapPinIcon size={17} />}
+            />
+            <StatTile
+              label={t("kpi.confirmedCasesAllTime")}
+              value={formatCompact(totalConfirmed)}
+              hint={`${formatNumber(reports.length)} facility reports`}
+              icon={<CaseReportIcon size={17} />}
+            />
+            <StatTile
+              label={t("kpi.casesPer1000")}
+              value={casesPer1000 !== null ? casesPer1000.toFixed(1) : "—"}
+              hint={casesPer1000 !== null ? `${countiesWithPopulation.length} counties with known population` : "no population data"}
+              icon={<UserIcon size={17} />}
+            />
+            <StatTile
+              label={t("kpi.avgOutbreakRisk")}
+              value={avgRisk !== null ? avgRisk.toFixed(2) : "—"}
+              hint={totalDeaths > 0 ? `${formatNumber(totalDeaths)} deaths reported all time` : "no deaths reported"}
+              tone={avgRisk !== null ? riskBand(avgRisk, thresholds) : "neutral"}
+              icon={<ForecastIcon size={17} />}
+            />
+            <StatTile
+              label={t("kpi.dosesAllocated")}
+              value={formatCompact(totalDosesAllocated)}
+              hint={`${allocations.length} allocation run(s)`}
+              icon={<AllocationIcon size={17} />}
+            />
+          </div>
+
+          {/* Alerts feed + highest-risk counties */}
+          <div className={GRID_2}>
+            <ChartCard title="Alerts" subtitle="What needs attention, most urgent first">
+              {alerts.length === 0 ? (
+                <EmptyChart>Nothing needs attention right now.</EmptyChart>
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                  {alerts.map((a) => {
+                    const row = (
+                      <>
+                        <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${ALERT_TAG[a.tone]}`}>
+                          {a.tag}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-text">{a.title}</span>
+                          <span className="mt-0.5 block text-xs text-muted">{a.body}</span>
+                        </span>
+                        {a.when && <span className="shrink-0 text-[0.6875rem] whitespace-nowrap text-muted">{whenLabel(a.when)}</span>}
+                      </>
+                    );
+                    const rowClass =
+                      "flex items-start gap-3 rounded-xl border border-border/70 bg-panel/50 px-3.5 py-3 no-underline " +
+                      "transition duration-150 ease-out";
+                    return (
+                      <li key={a.id}>
+                        {a.href ? (
+                          <Link to={a.href} className={`${rowClass} hover:border-border-strong hover:bg-panel/80`}>
+                            {row}
+                          </Link>
+                        ) : (
+                          <div className={rowClass}>{row}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </ChartCard>
 
             <ChartCard
-              title="Risk by county"
-              subtitle={`Latest forecast per county, highest ${riskChartData.length}`}
+              title="Highest-risk counties"
+              subtitle={`Latest forecast per county, top ${riskChartData.length}`}
               legend={
                 <>
                   <LegendChip color={RISK_COLORS.high} label="High" />
@@ -404,7 +674,7 @@ export default function Dashboard() {
                 </>
               }
             >
-              {riskChartData.length === 0 ? (
+              {latestForecasts.size === 0 ? (
                 <EmptyChart>No forecast runs yet.</EmptyChart>
               ) : (
                 <ResponsiveContainer width="100%" height={riskChartData.length * BAR_ROW + 28}>
@@ -413,7 +683,7 @@ export default function Dashboard() {
                     <XAxis {...AXIS} type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} />
                     <YAxis {...CATEGORY_AXIS} type="category" dataKey="name" width={96} />
                     <Tooltip cursor={CURSOR} content={<ChartTooltip valueFormatter={(v) => v.toFixed(2)} />} />
-                    <Bar dataKey="risk" name="Risk score" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="risk" name="Risk score" radius={[0, 6, 6, 0]}>
                       {riskChartData.map((entry) => (
                         <Cell key={entry.name} fill={entry.fill} />
                       ))}
