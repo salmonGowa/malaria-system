@@ -18,7 +18,7 @@ const PAGE_SIZE = 50;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-panel px-4 py-3 shadow-[var(--shadow-sm)]">
+    <div className="min-w-0 rounded-2xl glass px-4 py-3">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-0.5 truncate text-[1.35rem] font-bold tabular-nums text-text">{value}</div>
       {hint && <div className="truncate text-xs text-muted">{hint}</div>}
@@ -129,13 +129,13 @@ export default function CaseReports() {
           <h2 className="m-0 text-[1.6rem] font-bold tracking-[-0.02em] text-text">{t("page.caseReports")}</h2>
           <p className="mt-1 mb-0 max-w-[72ch] text-sm text-muted">
             Facility case reports, newest first. Reports are never edited — a mistake is fixed by a correction that
-            supersedes it, and every record is hash-chained.
+            supersedes it, and every report is sealed so later changes are caught.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link className={btnClass("secondary", { className: "no-underline" })} to="/chain-integrity">
             <ShieldCheckIcon size={15} />
-            Verify chain
+            Check report safety
           </Link>
           <Link className={btnClass("primary", { className: "no-underline" })} to="/submit-case-report">
             <PlusIcon size={15} />
