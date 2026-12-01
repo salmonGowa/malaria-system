@@ -74,7 +74,7 @@ export default function AuthWidget() {
       </button>
       {open && (
         <div
-          className="absolute top-[calc(100%+8px)] right-0 z-50 bg-panel border border-border rounded-xl shadow-(--shadow-lg) p-4 w-60"
+          className="absolute top-[calc(100%+8px)] right-0 z-50 bg-panel border border-border rounded-2xl shadow-(--shadow-lg) p-4 w-60"
           role="dialog"
           aria-label={t("common.signIn")}
         >

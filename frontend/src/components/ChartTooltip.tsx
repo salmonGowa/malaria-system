@@ -28,7 +28,7 @@ export default function ChartTooltip({ active, payload, label, labelFormatter, v
   const heading = label === undefined || label === "" ? null : labelFormatter ? labelFormatter(label) : String(label);
 
   return (
-    <div className="min-w-[160px] rounded-lg border border-border bg-panel px-3 py-2.5 text-[0.8125rem] shadow-[var(--shadow-lg)]">
+    <div className="min-w-[160px] rounded-lg glass-strong px-3 py-2.5 text-[0.8125rem] shadow-[var(--shadow-lg)]">
       {heading && <div className="mb-1.5 font-semibold text-text">{heading}</div>}
       {payload.map((entry, i) => {
         const name = String(entry.name ?? "");

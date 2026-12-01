@@ -64,7 +64,7 @@ export default function ConfirmRunDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-run-title"
-        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-border bg-panel p-5 shadow-[var(--shadow-lg)]"
+        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-2xl glass-strong p-5 shadow-[var(--shadow-lg)]"
       >
         <h3 id="confirm-run-title" className="m-0 text-base font-bold text-text">
           Save this allocation?
