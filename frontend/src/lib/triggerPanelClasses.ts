@@ -9,5 +9,5 @@ export const TRIGGER_PANEL_TITLE_CLASS = "m-0";
 
 export const GENERATE_RESULTS_CLASS = "mt-3.5";
 export const GENERATE_RESULTS_LIST_CLASS = "list-none m-0 p-0 flex flex-col gap-1 text-[0.8125rem]";
-export const GENERATE_RESULT_ITEM_CLASS = "flex justify-between gap-2.5 py-1.5 px-2.5 rounded-md bg-panel border border-border";
+export const GENERATE_RESULT_ITEM_CLASS = "flex justify-between gap-2.5 py-1.5 px-2.5 rounded-md glass-fill border border-border";
 export const RISK_VALUE_CLASS = "font-mono font-semibold text-accent-text";

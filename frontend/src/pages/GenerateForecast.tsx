@@ -263,7 +263,7 @@ export default function GenerateForecast() {
                   onClick={() => setHorizonWeeks(w)}
                   className={
                     "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors " +
-                    (horizonWeeks === w ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-panel text-text-secondary hover:border-border-strong")
+                    (horizonWeeks === w ? "border-accent bg-accent-soft text-accent-text" : "border-border glass-fill text-text-secondary hover:border-border-strong")
                   }
                 >
                   {w} wk
