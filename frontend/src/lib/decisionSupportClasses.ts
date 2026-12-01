@@ -60,7 +60,7 @@ export const REC_SUMMARY_CLASS = "grid grid-cols-[repeat(auto-fit,minmax(140px,1
 
 export function recSummaryChipClass(tone: RecTone): string {
   return (
-    "flex flex-col items-start gap-0.5 py-3.5 px-4 rounded-xl border border-border bg-panel cursor-pointer text-left " +
+    "flex flex-col items-start gap-0.5 py-3.5 px-4 rounded-xl border border-border glass-fill cursor-pointer text-left " +
     `text-[0.8125rem] text-text-secondary transition duration-150 ease-in-out hover:-translate-y-px hover:shadow-[var(--shadow)] ` +
     `border-l-[3px] ${TONE_BORDER_L[tone]}`
   );

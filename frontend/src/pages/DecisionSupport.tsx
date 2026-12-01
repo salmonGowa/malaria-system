@@ -314,10 +314,10 @@ export default function DecisionSupport() {
         <div className="mb-6 h-12 w-72 animate-pulse rounded-lg bg-panel-muted" />
         <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-[76px] animate-pulse rounded-xl border border-border bg-panel" />
+            <div key={i} className="h-[76px] animate-pulse rounded-2xl glass" />
           ))}
         </div>
-        <div className="h-[320px] animate-pulse rounded-xl border border-border bg-panel" />
+        <div className="h-[320px] animate-pulse rounded-2xl glass" />
       </div>
     );
   }
@@ -343,7 +343,7 @@ export default function DecisionSupport() {
         </div>
       </header>
 
-      <details className="group mb-6 rounded-xl border border-border bg-panel px-4 py-3 text-[0.8125rem] text-text-secondary">
+      <details className="group mb-6 rounded-2xl glass px-4 py-3 text-[0.8125rem] text-text-secondary">
         <summary className="cursor-pointer list-none font-semibold text-text [&::-webkit-details-marker]:hidden">
           <span className="mr-1 inline-block text-muted transition-transform group-open:rotate-90">›</span>
           How these recommendations are made
@@ -370,7 +370,7 @@ export default function DecisionSupport() {
               className={
                 "flex cursor-pointer flex-col items-start gap-1 rounded-xl border px-4 py-3 text-left transition duration-150 " +
                 "hover:-translate-y-px hover:shadow-[var(--shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-                (active ? "border-accent bg-accent-soft shadow-[var(--shadow-sm)]" : "border-border bg-panel")
+                (active ? "border-accent bg-accent-soft shadow-[var(--shadow-sm)]" : "border-border glass-fill")
               }
             >
               <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-text-secondary">
@@ -411,7 +411,7 @@ export default function DecisionSupport() {
                   {routine.length} {routine.length === 1 ? "county" : "counties"} · select a row for details
                 </span>
               </div>
-              <div className="mb-5 overflow-hidden rounded-xl border border-border bg-panel shadow-[var(--shadow-sm)]">
+              <div className="mb-5 overflow-hidden rounded-2xl glass">
                 <div className={`${ROW_GRID} border-b border-border bg-panel-muted px-4 py-2 text-xs font-semibold text-muted`} aria-hidden="true">
                   <span>County</span>
                   <span>Outbreak risk</span>
