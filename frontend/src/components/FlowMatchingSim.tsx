@@ -53,24 +53,24 @@ function seir(r0: number) {
 }
 
 // Canvas can't read CSS tokens cheaply per frame, so each theme carries its
-// own copy. Particles go violet → peach as t runs 0 → 1. On light, additive
+// own copy. Particles go blue → teal as t runs 0 → 1. On light, additive
 // "lighter" blending would wash out to white, so it composites normally.
 const CANVAS_THEME = {
   dark: {
-    label: "#8F8A9E",
+    label: "#8296a4",
     grid: "rgba(255,255,255,0.06)",
-    target: "rgba(255,158,122,0.55)",
-    from: [167, 139, 250],
-    to: [255, 158, 122],
+    target: "rgba(79,209,171,0.6)",
+    from: [96, 165, 250],
+    to: [79, 209, 171],
     alpha: 0.75,
     blend: "lighter" as GlobalCompositeOperation,
   },
   light: {
-    label: "#686378",
-    grid: "rgba(28,20,48,0.07)",
-    target: "rgba(224,100,60,0.6)",
-    from: [106, 69, 245],
-    to: [224, 100, 60],
+    label: "#5b6b7d",
+    grid: "rgba(16,24,40,0.07)",
+    target: "rgba(8,107,82,0.6)",
+    from: [42, 120, 214],
+    to: [20, 163, 127],
     alpha: 0.6,
     blend: "source-over" as GlobalCompositeOperation,
   },
@@ -264,7 +264,7 @@ export default function FlowMatchingSim({ theme }: { theme: "light" | "dark" }) 
 
   return (
     <div className="grid grid-cols-1 gap-5 min-[961px]:grid-cols-[1.7fr_1fr]">
-      <div className="rounded-[28px] border border-(--pk-line) bg-(--pk-surface) p-4 min-[561px]:p-6">
+      <div className="glass rounded-[28px] p-4 min-[561px]:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div role="group" aria-label="Simulation scenario" className="flex flex-wrap gap-1.5 rounded-[20px] border border-(--pk-line) bg-(--pk-bg) p-1">
             {SCENARIOS.map((s, i) => (
@@ -277,8 +277,8 @@ export default function FlowMatchingSim({ theme }: { theme: "light" | "dark" }) 
                   setScenario(i);
                 }}
                 className={
-                  "font-lp-display text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-full border-0 cursor-pointer transition-colors duration-200 " +
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pk-violet) " +
+                  "text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-full border-0 cursor-pointer transition-colors duration-200 " +
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pk-sky) " +
                   (scenario === i ? "bg-(--pk-ink) text-(--pk-bg)" : "bg-transparent text-(--pk-ink-2) hover:text-(--pk-ink)")
                 }
               >
@@ -291,7 +291,7 @@ export default function FlowMatchingSim({ theme }: { theme: "light" | "dark" }) 
             onClick={() => setReplayKey((k) => k + 1)}
             className={
               "font-mono text-[0.74rem] text-(--pk-ink-2) bg-transparent border border-(--pk-line-strong) rounded-full px-3 py-1.5 cursor-pointer " +
-              "hover:text-(--pk-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pk-violet)"
+              "hover:text-(--pk-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pk-sky)"
             }
           >
             ↺ Replay from noise
@@ -310,16 +310,16 @@ export default function FlowMatchingSim({ theme }: { theme: "light" | "dark" }) 
             t = 0.00
           </span>
           <div className="flex-1 h-1 rounded-full bg-(--pk-tint-strong) overflow-hidden">
-            <div ref={barRef} style={{ transform: "scaleX(0)" }} className="h-full origin-left bg-linear-to-r from-(--pk-violet) to-(--pk-peach)" />
+            <div ref={barRef} style={{ transform: "scaleX(0)" }} className="h-full origin-left bg-linear-to-r from-(--pk-sky) to-(--pk-teal)" />
           </div>
           <span className="font-mono text-[0.68rem] text-(--pk-ink-3)">noise → forecast</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-5">
-        <div className="rounded-[28px] border border-(--pk-line) bg-(--pk-surface) p-6">
+        <div className="glass rounded-[28px] p-6">
           <div className="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-(--pk-ink-3)">Scenario</div>
-          <div className="mt-2 font-lp-display text-[1.35rem] font-bold text-(--pk-ink)">{SCENARIOS[scenario].label}</div>
+          <div className="mt-2 text-[1.35rem] font-bold text-(--pk-ink)">{SCENARIOS[scenario].label}</div>
           <p className="mt-1.5 mb-0 text-[0.9rem] text-(--pk-ink-2) leading-[1.5]">{SCENARIOS[scenario].blurb}</p>
           <dl className="mt-5 grid grid-cols-3 gap-3 m-0">
             {[
@@ -329,12 +329,12 @@ export default function FlowMatchingSim({ theme }: { theme: "light" | "dark" }) 
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="font-mono text-[0.66rem] text-(--pk-ink-3)">{k}</dt>
-                <dd className="m-0 mt-1 font-lp-display text-[1.25rem] font-bold text-(--pk-ink)">{v}</dd>
+                <dd className="m-0 mt-1 text-[1.25rem] font-bold text-(--pk-ink)">{v}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <div className="rounded-[28px] border border-(--pk-line) bg-(--pk-surface) p-6 flex-1">
+        <div className="glass rounded-[28px] p-6 flex-1">
           <p className="m-0 text-[0.9rem] text-(--pk-ink-2) leading-[1.6]">
             Each dot starts as random noise and follows a flow-matching path onto the distribution of a simulated SEIR
             outbreak. Switch scenarios and watch the same particles reflow to the new curve.
