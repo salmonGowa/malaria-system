@@ -44,7 +44,7 @@ function CountField({
 }) {
   const step = (d: number) => onChange(Math.max(0, value + d));
   const stepBtn =
-    "grid size-9 flex-none cursor-pointer place-items-center rounded-lg border border-border-strong bg-panel text-lg leading-none text-text-secondary " +
+    "grid size-9 flex-none cursor-pointer place-items-center rounded-lg border border-border-strong glass-fill text-lg leading-none text-text-secondary " +
     "hover:bg-panel-muted disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div className="flex flex-col gap-1.5 text-[0.8125rem]">
@@ -260,7 +260,17 @@ export default function SubmitCaseReport() {
               label="Confirmed / suspected / deaths"
               value={`${formatNumber(submitted.confirmed_cases)} / ${formatNumber(submitted.suspected_cases)} / ${formatNumber(submitted.deaths)}`}
             />
-            <SummaryRow label="Record hash" value={<span className="mono text-xs font-normal break-all">{submitted.record_hash}</span>} />
+            <SummaryRow
+              label="Seal code"
+              value={
+                <span className="flex flex-col gap-1">
+                  <span className="mono text-xs font-normal break-all">{submitted.record_hash}</span>
+                  <span className="text-xs font-normal text-muted">
+                    Keep this code. You can paste it on the Report Safety Check page later to confirm this report hasn't changed.
+                  </span>
+                </span>
+              }
+            />
           </dl>
           <div className="flex flex-wrap gap-2">
             {!original && (
@@ -272,7 +282,7 @@ export default function SubmitCaseReport() {
               View case reports
             </Link>
             <Link className={btnClass("secondary", { className: "no-underline" })} to={`/chain-integrity?record=${submitted.id}`}>
-              <ShieldCheckIcon size={15} /> See it in the chain
+              <ShieldCheckIcon size={15} /> Check its seal
             </Link>
           </div>
         </Card>
