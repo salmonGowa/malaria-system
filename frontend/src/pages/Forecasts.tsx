@@ -165,7 +165,7 @@ export default function Forecasts() {
       {/* Latest per county — what most visitors came for. Deliberately not a
           <table>: the history table below stays the page's first tbody. */}
       {overview.length > 0 && (
-        <div className="mb-5 overflow-hidden rounded-xl border border-border bg-panel shadow-[var(--shadow-sm)]">
+        <div className="mb-5 overflow-hidden rounded-2xl glass">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3">
             <div>
               <h3 className="m-0 text-[0.95rem] font-semibold text-text">Latest forecast per county</h3>
