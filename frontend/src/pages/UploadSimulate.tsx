@@ -348,7 +348,7 @@ export default function UploadSimulate() {
         </form>
       </Card>
 
-      <details className="group mb-5 rounded-xl border border-border bg-panel px-4 py-3 text-[0.8125rem] text-text-secondary">
+      <details className="group mb-5 rounded-2xl glass px-4 py-3 text-[0.8125rem] text-text-secondary">
         <summary className="cursor-pointer list-none font-semibold text-text [&::-webkit-details-marker]:hidden">
           <span className="mr-1 inline-block text-muted transition-transform group-open:rotate-90">›</span>
           About this tool
@@ -528,7 +528,7 @@ export default function UploadSimulate() {
             </details>
           </Card>
 
-          <details className="group mb-5 rounded-xl border border-border bg-panel px-4 py-3">
+          <details className="group mb-5 rounded-2xl glass px-4 py-3">
             <summary className="cursor-pointer list-none text-[0.8125rem] font-semibold text-text [&::-webkit-details-marker]:hidden">
               <span className="mr-1 inline-block text-muted transition-transform group-open:rotate-90">›</span>
               Model fit details
