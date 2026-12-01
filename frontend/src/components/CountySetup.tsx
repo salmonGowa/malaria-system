@@ -131,7 +131,7 @@ export default function CountySetup({ county, readiness, zones, allCounties, onC
                   className={
                     "flex cursor-pointer flex-col items-start gap-0.5 rounded-xl border px-4 py-3 text-left transition-colors " +
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-                    (selected ? "border-accent bg-accent-soft" : "border-border bg-panel hover:border-border-strong")
+                    (selected ? "border-accent bg-accent-soft" : "border-border glass-fill hover:border-border-strong")
                   }
                 >
                   <span className="text-[0.875rem] font-semibold text-text">{z.label}</span>
