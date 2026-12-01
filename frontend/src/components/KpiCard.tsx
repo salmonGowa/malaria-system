@@ -14,8 +14,8 @@ export const KPI_ROW_CLASS = "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))
 
 export function kpiCardClass(tone: KpiTone = "neutral"): string {
   return (
-    `bg-panel border border-border border-l-[3px] ${TONE_BORDER[tone]} rounded-xl py-4 px-[18px] shadow-[var(--shadow-sm)] ` +
-    "transition duration-150 ease-in-out hover:shadow-[var(--shadow)] hover:-translate-y-px"
+    `glass-fill border border-(--glass-border) border-l-[3px] ${TONE_BORDER[tone]} shadow-(--glass-shadow) rounded-2xl py-4 px-[18px] ` +
+    "transition duration-200 ease-out hover:bg-[var(--glass-hover-bg)] motion-safe:hover:-translate-y-0.5"
   );
 }
 
