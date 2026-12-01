@@ -1,146 +1,140 @@
 import { useEffect, useState } from "react";
 
-import Card, { CARD_SUBTITLE_CLASS, CARD_TITLE_CLASS } from "./Card";
-import { AlertIcon, CheckCircleIcon } from "./icons";
-import { FORM_BANNER_ERROR_CLASS, FORM_BANNER_SUCCESS_CLASS } from "../lib/bannerClasses";
+import { BrokenSealIcon, SealIcon } from "./icons";
 import { btnClass } from "../lib/buttonClasses";
-import {
-  CHAIN_CONNECTOR_CLASS,
-  CHAIN_LINK_DEMO_FIELD_CLASS,
-  CHAIN_LINK_DEMO_INPUT_CLASS,
-  CHAIN_LINK_HASH_CLASS,
-  CHAIN_LINK_INDEX_CLASS,
-  CHAIN_LINK_STATUS_CLASS,
-  CHAIN_LINK_WRAP_CLASS,
-  CHAIN_SCROLL_CLASS,
-  chainLinkClass,
-} from "../lib/chainClasses";
 import { sha256Hex } from "../lib/hash";
-import { PLACEHOLDER_NOTE_CLASS } from "../lib/noteClasses";
+import { useChainText, type ChainKey } from "../lib/i18n/chain";
 
-const LABELS = ["Clinic report — Mon", "Clinic report — Tue", "Clinic report — Wed", "Clinic report — Thu"];
+const DAYS: ChainKey[] = ["demo.day.mon", "demo.day.tue", "demo.day.wed", "demo.day.thu"];
 const INITIAL_CASES = [12, 8, 15, 6];
 
-function buildPayload(previousHash: string, label: string, confirmedCases: number): string {
-  return `${previousHash}|${label}|${confirmedCases}`;
+function buildPayload(previousHash: string, day: number, confirmedCases: number): string {
+  return `${previousHash}|clinic-report-${day}|${confirmedCases}`;
 }
 
 async function computeChain(cases: number[]): Promise<string[]> {
   const hashes: string[] = [];
   for (let i = 0; i < cases.length; i++) {
-    const previous = i === 0 ? "" : hashes[i - 1];
-    hashes.push(await sha256Hex(buildPayload(previous, LABELS[i], cases[i])));
+    hashes.push(await sha256Hex(buildPayload(i === 0 ? "" : hashes[i - 1], i, cases[i])));
   }
   return hashes;
 }
 
-/** A self-contained, sandboxed mini hash-chain — same mechanism as the real
- * CaseReport chain (previous-hash-in-payload, one edit breaks that record's
- * own hash) but with its own tiny fake dataset, so a non-technical user can
- * edit a value and *watch* a real SHA-256 hash (Web Crypto, not a stand-in)
- * stop matching, with no risk to anything real. Never touches the backend. */
+/** A guided, sandboxed walkthrough of how the report seals work: four
+ * made-up clinic reports, each sealed with a real SHA-256 hash computed in
+ * the browser (Web Crypto). Editing a number recomputes that report's seal
+ * and shows it breaking — only on that report, since the next report's
+ * "previous seal" was fixed when it was sent (same as the real
+ * previous_hash column). Never touches the backend or real data. */
 export default function ChainTamperDemo() {
+  const ct = useChainText();
   const [cases, setCases] = useState<number[]>(INITIAL_CASES);
-  const [originalHashes, setOriginalHashes] = useState<string[] | null>(null); // frozen "as stored"
-  const [liveHashes, setLiveHashes] = useState<string[] | null>(null); // recomputed from current values
+  const [stored, setStored] = useState<string[] | null>(null); // sealed "when sent"
+  const [live, setLive] = useState<string[] | null>(null); // recomputed from current values
 
-  const resetDemo = async () => {
-    setOriginalHashes(null);
+  const reset = async () => {
     setCases(INITIAL_CASES);
     const hashes = await computeChain(INITIAL_CASES);
-    setOriginalHashes(hashes);
-    setLiveHashes(hashes);
+    setStored(hashes);
+    setLive(hashes);
   };
 
   useEffect(() => {
-    resetDemo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset();
   }, []);
 
   useEffect(() => {
-    if (!originalHashes) return;
+    if (!stored) return;
     let cancelled = false;
-    (async () => {
-      const recomputed = await Promise.all(
-        cases.map((c, i) => {
-          // The previous-hash pointer is fixed at "creation" time (the
-          // original chain) — it does NOT follow an edit, same as the real
-          // previous_hash column never updating just because an earlier
-          // row's content changed.
-          const previous = i === 0 ? "" : originalHashes[i - 1];
-          return sha256Hex(buildPayload(previous, LABELS[i], c));
-        }),
-      );
-      if (!cancelled) setLiveHashes(recomputed);
-    })();
+    Promise.all(cases.map((c, i) => sha256Hex(buildPayload(i === 0 ? "" : stored[i - 1], i, c)))).then((h) => {
+      if (!cancelled) setLive(h);
+    });
     return () => {
       cancelled = true;
     };
-  }, [cases, originalHashes]);
+  }, [cases, stored]);
 
-  const handleEdit = (index: number, value: number) => {
-    setCases((prev) => prev.map((c, i) => (i === index ? value : c)));
-  };
+  if (!stored || !live) return <p className="m-0 text-sm text-muted">{ct("demo.computing")}</p>;
 
-  if (!originalHashes || !liveHashes) {
-    return (
-      <Card>
-        <h3 className={CARD_TITLE_CLASS}>Try it — see how tampering is caught</h3>
-        <p className={PLACEHOLDER_NOTE_CLASS}>Computing…</p>
-      </Card>
-    );
-  }
-
-  const validity = liveHashes.map((h, i) => h === originalHashes[i]);
-  const anyTampered = validity.some((v) => !v);
+  const intact = live.map((h, i) => h === stored[i]);
+  const tampered = intact.some((ok) => !ok);
+  const steps: ChainKey[] = ["demo.step1", "demo.step2", "demo.step3"];
+  const activeStep = tampered ? 2 : 1;
 
   return (
-    <Card>
-      <h3 className={CARD_TITLE_CLASS}>Try it — see how tampering is caught</h3>
-      <p className={CARD_SUBTITLE_CLASS}>
-        A separate, illustrative 4-record mini chain — real SHA-256 hashing, computed live in your browser (Web
-        Crypto). Not connected to any real case data; edit a value below.
-      </p>
+    <div>
+      <p className="mt-0 mb-4 text-sm text-text-secondary">{ct("demo.intro")}</p>
 
-      <div className={CHAIN_SCROLL_CLASS}>
-        {cases.map((c, i) => (
-          <div className={CHAIN_LINK_WRAP_CLASS} key={i}>
-            <div className={chainLinkClass({ valid: validity[i], demo: true })}>
-              <span className={CHAIN_LINK_INDEX_CLASS}>#{i + 1}</span>
-              <label className={CHAIN_LINK_DEMO_FIELD_CLASS}>
-                confirmed cases
+      <ol className="m-0 mb-5 grid list-none gap-2 p-0 min-[761px]:grid-cols-3">
+        {steps.map((key, i) => {
+          const done = i < activeStep;
+          const active = i === activeStep;
+          return (
+            <li
+              key={key}
+              aria-current={active ? "step" : undefined}
+              className={[
+                "flex gap-3 rounded-xl border px-3.5 py-3 text-[0.8125rem] leading-snug transition-colors",
+                active ? "border-accent bg-accent-soft text-text" : done ? "border-border text-text-secondary" : "border-border text-muted",
+              ].join(" ")}
+            >
+              <span
+                className={`grid size-6 flex-none place-items-center rounded-full text-xs font-bold ${
+                  active || done ? "bg-accent text-[#04231b]" : "bg-panel-muted text-muted"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span>{ct(key)}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="grid grid-cols-2 gap-3 min-[761px]:grid-cols-4">
+        {cases.map((c, i) => {
+          const ok = intact[i];
+          return (
+            <div
+              key={i}
+              className={`flex flex-col items-center rounded-2xl border p-4 text-center transition-colors ${
+                ok ? "border-border bg-[var(--glass-bg)]" : "border-risk-high bg-risk-high-soft"
+              }`}
+            >
+              <span className={`mb-2 transition-transform duration-300 ${ok ? "text-risk-low" : "text-risk-high motion-safe:rotate-12"}`}>
+                {ok ? <SealIcon size={40} /> : <BrokenSealIcon size={40} />}
+              </span>
+              <span className={`text-xs font-semibold ${ok ? "text-risk-low" : "text-risk-high"}`}>
+                {ok ? ct("demo.sealOk") : ct("demo.sealBroken")}
+              </span>
+              <span className="mt-2 text-sm font-bold text-text">{ct(DAYS[i])}</span>
+              <label className="mt-2 flex w-full flex-col items-center gap-1 text-xs text-muted">
+                {ct("demo.cases")}
                 <input
                   type="number"
-                  className={CHAIN_LINK_DEMO_INPUT_CLASS}
                   min={0}
+                  inputMode="numeric"
                   value={c}
-                  onChange={(e) => handleEdit(i, Number(e.target.value))}
+                  onChange={(e) => setCases((prev) => prev.map((v, j) => (j === i ? Math.max(0, Number(e.target.value)) : v)))}
+                  className="w-20 rounded-lg border border-border-strong bg-bg-elevated px-2 py-1.5 text-center text-base font-semibold text-text tabular-nums focus:border-accent focus:outline-none"
                 />
               </label>
-              <span className={`mono ${CHAIN_LINK_HASH_CLASS}`}>{liveHashes[i].slice(0, 10)}…</span>
-              <span className={CHAIN_LINK_STATUS_CLASS}>
-                {validity[i] ? <CheckCircleIcon size={13} /> : <AlertIcon size={13} />}
-                {validity[i] ? "matches stored hash" : "hash changed!"}
+              <span className="mt-2 text-[0.6875rem] text-muted">
+                {ct("demo.sealCode")}: <span className="mono">{live[i].slice(0, 8)}…</span>
               </span>
             </div>
-            {i < cases.length - 1 && <span className={CHAIN_CONNECTOR_CLASS} aria-hidden="true" />}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {anyTampered ? (
-        <p className={FORM_BANNER_ERROR_CLASS}>
-          You changed a value above — its hash immediately stopped matching what was "stored" when the chain was
-          built. Records after it are untouched and still check out fine on their own: the tamper is caught exactly
-          where it happened, not by chasing a cascade of mismatches downstream.
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className={`m-0 text-sm font-medium ${tampered ? "text-risk-high" : "text-risk-low"}`} role="status">
+          {tampered ? ct("demo.caught") : ct("demo.allGood")}
         </p>
-      ) : (
-        <p className={FORM_BANNER_SUCCESS_CLASS}>Every record's live hash matches what was stored — nothing has been edited yet.</p>
-      )}
-
-      <button type="button" className={btnClass("secondary", { sm: true })} onClick={resetDemo}>
-        Reset demo
-      </button>
-    </Card>
+        <button type="button" className={btnClass("secondary", { sm: true })} onClick={reset}>
+          {ct("demo.reset")}
+        </button>
+      </div>
+    </div>
   );
 }
